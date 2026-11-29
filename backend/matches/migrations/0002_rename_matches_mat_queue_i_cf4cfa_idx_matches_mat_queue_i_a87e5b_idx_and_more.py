@@ -4,25 +4,24 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('matches', '0001_initial'),
+        ("matches", "0001_initial"),
     ]
 
     operations = [
         migrations.RenameIndex(
-            model_name='match',
-            new_name='matches_mat_queue_i_a87e5b_idx',
-            old_name='matches_mat_queue_i_cf4cfa_idx',
+            model_name="match",
+            new_name="matches_mat_queue_i_a87e5b_idx",
+            old_name="matches_mat_queue_i_cf4cfa_idx",
         ),
         migrations.RenameIndex(
-            model_name='playermatch',
-            new_name='matches_pla_player__155826_idx',
-            old_name='matches_pla_player__72c752_idx',
+            model_name="playermatch",
+            new_name="matches_pla_player__155826_idx",
+            old_name="matches_pla_player__72c752_idx",
         ),
         migrations.RenameIndex(
-            model_name='playermatch',
-            new_name='matches_pla_puuid_3cad85_idx',
-            old_name='matches_pla_puuid_7a7b54_idx',
+            model_name="playermatch",
+            new_name="matches_pla_puuid_3cad85_idx",
+            old_name="matches_pla_puuid_7a7b54_idx",
         ),
     ]

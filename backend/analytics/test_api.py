@@ -1,5 +1,9 @@
+from unittest.mock import patch
+
 import pytest
 from rest_framework.test import APIClient
+
+from integrations.riot.exceptions import RiotAccountNotFound
 
 
 def valid_request(first_platform="euw1", second_platform="euw1"):
@@ -78,3 +82,24 @@ def test_comparison_api_allows_same_name_on_different_platforms(settings):
 
     # Validation passes; the unconfigured integration is the next safe failure.
     assert response.status_code == 503
+
+
+@pytest.mark.django_db
+@patch("analytics.views.build_comparison")
+def test_comparison_api_returns_specific_missing_player(build_comparison, settings):
+    settings.RIOT_API_KEY = "test-key"
+    build_comparison.side_effect = RiotAccountNotFound(
+        missing_players=[{"index": 1, "riotId": "Missing#EUNE", "platform": "EUN1"}]
+    )
+
+    response = APIClient().post("/api/comparisons/", valid_request(), format="json")
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "error": {
+            "code": "riot_account_not_found",
+            "message": "Riot IDs not found: Player 2 — Missing#EUNE (EUN1).",
+            "retryAfterSeconds": None,
+            "missingPlayers": [{"index": 1, "riotId": "Missing#EUNE", "platform": "EUN1"}],
+        }
+    }

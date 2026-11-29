@@ -1,16 +1,25 @@
+import pytest
+
 from analytics.serializers import PlayerRequest
 from analytics.services import build_comparison
 from conftest import make_match_payload
+from integrations.riot.exceptions import RiotAccountNotFound, RiotForbidden
 from matches.models import Match
 
 
 class FakeRiotClient:
-    def __init__(self, ids_by_name, payloads):
+    def __init__(self, ids_by_name, payloads, missing_names=(), error_by_name=None):
         self.ids_by_name = ids_by_name
         self.payloads = payloads
+        self.missing_names = set(missing_names)
+        self.error_by_name = error_by_name or {}
         self.detail_calls = []
 
     def resolve_account(self, *, game_name, tag_line, platform):
+        if game_name in self.missing_names:
+            raise RiotAccountNotFound()
+        if game_name in self.error_by_name:
+            raise self.error_by_name[game_name]
         return {
             "puuid": f"puuid-{game_name.lower()}",
             "gameName": game_name,
@@ -96,3 +105,58 @@ def test_service_excludes_remakes_from_metric_samples(db):
 
     assert result["players"][0]["summary"]["sampleSize"] == 0
     assert result["players"][1]["summary"]["sampleSize"] == 1
+
+
+def test_service_reports_which_player_is_missing(db):
+    client = FakeRiotClient(
+        ids_by_name={"Alice": []},
+        payloads={},
+        missing_names={"Bob"},
+    )
+
+    with pytest.raises(RiotAccountNotFound) as exc_info:
+        build_comparison(
+            players=[request("Alice"), request("Bob")],
+            queue_id=420,
+            match_count=10,
+            riot_client=client,
+        )
+
+    assert exc_info.value.missing_players == [{"index": 1, "riotId": "Bob#EUW", "platform": "EUW1"}]
+    assert "Player 2 — Bob#EUW (EUW1)" in exc_info.value.public_message
+
+
+def test_service_reports_both_missing_players_together(db):
+    client = FakeRiotClient(
+        ids_by_name={},
+        payloads={},
+        missing_names={"Alice", "Bob"},
+    )
+
+    with pytest.raises(RiotAccountNotFound) as exc_info:
+        build_comparison(
+            players=[request("Alice"), request("Bob")],
+            queue_id=420,
+            match_count=10,
+            riot_client=client,
+        )
+
+    assert [item["index"] for item in exc_info.value.missing_players] == [0, 1]
+    assert "Player 1 — Alice#EUW" in exc_info.value.public_message
+    assert "Player 2 — Bob#EUW" in exc_info.value.public_message
+
+
+def test_service_does_not_hide_non_404_riot_errors(db):
+    client = FakeRiotClient(
+        ids_by_name={"Bob": []},
+        payloads={},
+        error_by_name={"Alice": RiotForbidden()},
+    )
+
+    with pytest.raises(RiotForbidden):
+        build_comparison(
+            players=[request("Alice"), request("Bob")],
+            queue_id=420,
+            match_count=10,
+            riot_client=client,
+        )

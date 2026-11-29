@@ -108,4 +108,36 @@ describe("ComparisonPage", () => {
       })
     );
   });
+
+  it("identifies and highlights the missing Riot player", async () => {
+    mockedCreateComparison.mockRejectedValue(
+      new ComparisonAPIError(
+        "Riot IDs not found: Player 2 — Missing#EUNE (EUN1).",
+        {
+          status: 404,
+          code: "riot_account_not_found",
+          missingPlayers: [
+            { index: 1, riotId: "Missing#EUNE", platform: "EUN1" },
+          ],
+        }
+      )
+    );
+    renderPage();
+    const user = await fillPlayers();
+
+    await user.click(screen.getByRole("button", { name: /compare players/i }));
+
+    expect(
+      await screen.findByText(
+        "Riot IDs not found: Player 2 — Missing#EUNE (EUN1)."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Riot ID not found on EUN1.")
+    ).toBeInTheDocument();
+    expect(document.getElementById("player-1-game-name")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+  });
 });

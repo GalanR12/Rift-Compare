@@ -30,9 +30,7 @@ class RiotClient:
         self.api_key = (api_key if api_key is not None else settings.RIOT_API_KEY).strip()
         self.session = session or requests.Session()
         self.timeout = timeout or settings.RIOT_REQUEST_TIMEOUT_SECONDS
-        self.max_retries = (
-            max_retries if max_retries is not None else settings.RIOT_MAX_RETRIES
-        )
+        self.max_retries = max_retries if max_retries is not None else settings.RIOT_MAX_RETRIES
         self.session.headers.update({"X-Riot-Token": self.api_key})
 
     def resolve_account(

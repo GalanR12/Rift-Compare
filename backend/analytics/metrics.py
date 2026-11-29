@@ -170,8 +170,7 @@ def summarize_performances(performances: list[Performance]) -> dict:
         ),
         "goldPerMinute": _rounded(
             _average(
-                _per_minute(item.gold_earned, item.time_played_seconds)
-                for item in performances
+                _per_minute(item.gold_earned, item.time_played_seconds) for item in performances
             )
         ),
         "damagePerMinute": _rounded(
@@ -182,8 +181,7 @@ def summarize_performances(performances: list[Performance]) -> dict:
         ),
         "visionPerMinute": _rounded(
             _average(
-                _per_minute(item.vision_score, item.time_played_seconds)
-                for item in performances
+                _per_minute(item.vision_score, item.time_played_seconds) for item in performances
             )
         ),
         "csPerMinute": _rounded(
@@ -207,9 +205,7 @@ def summarize_performances(performances: list[Performance]) -> dict:
         "epicObjectivesPerGame": _rounded(
             _average(item.epic_objectives_killed for item in performances)
         ),
-        "gameDurationSeconds": _rounded(
-            _average(item.duration_seconds for item in performances)
-        ),
+        "gameDurationSeconds": _rounded(_average(item.duration_seconds for item in performances)),
     }
 
     champion_pool = build_champion_pool(performances)
@@ -265,9 +261,7 @@ def build_champion_pool(performances: list[Performance]) -> dict:
             "championId": champion_id,
             "championName": values["championName"],
             "games": values["games"],
-            "pickShare": round(values["games"] / sample_size * 100, 1)
-            if sample_size
-            else None,
+            "pickShare": round(values["games"] / sample_size * 100, 1) if sample_size else None,
             "winRate": round(values["wins"] / values["games"] * 100, 1),
         }
         for (champion_id, _), values in champion_counts.items()
@@ -308,12 +302,8 @@ def _comparison_player(performances: list[Performance], role: str) -> dict:
     return {
         "sampleSize": len(role_performances),
         "summary": summary,
-        "primaryMetrics": {
-            key: summary["averages"].get(key) for key in ROLE_PRIMARY_METRICS[role]
-        },
-        "primaryMetricLabels": {
-            key: METRIC_LABELS[key] for key in ROLE_PRIMARY_METRICS[role]
-        },
+        "primaryMetrics": {key: summary["averages"].get(key) for key in ROLE_PRIMARY_METRICS[role]},
+        "primaryMetricLabels": {key: METRIC_LABELS[key] for key in ROLE_PRIMARY_METRICS[role]},
     }
 
 
@@ -335,8 +325,7 @@ def _build_role_comparisons(
 
     for role in ordered_shared_roles:
         player_sides = [
-            _comparison_player(performances_by_puuid[player.puuid], role)
-            for player in players
+            _comparison_player(performances_by_puuid[player.puuid], role) for player in players
         ]
         sample_sizes = [side["sampleSize"] for side in player_sides]
         if min(sample_sizes) < LOW_SAMPLE_THRESHOLD:
@@ -376,9 +365,7 @@ def _build_role_comparisons(
                 "role": None,
                 "label": "No valid same-role comparison",
                 "sampleSizes": [],
-                "reason": (
-                    "No shared role has at least three eligible matches for both players."
-                ),
+                "reason": ("No shared role has at least three eligible matches for both players."),
             }
         )
     return comparisons, unavailable, warnings
@@ -389,9 +376,7 @@ def _build_direct_matches(
     performances_by_puuid: dict[str, list[Performance]],
 ) -> list[dict]:
     first, second = players
-    second_by_match = {
-        item.match_id: item for item in performances_by_puuid[second.puuid]
-    }
+    second_by_match = {item.match_id: item for item in performances_by_puuid[second.puuid]}
     direct_matches: list[dict] = []
     for first_side in performances_by_puuid[first.puuid]:
         second_side = second_by_match.get(first_side.match_id)

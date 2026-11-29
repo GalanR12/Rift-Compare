@@ -145,7 +145,14 @@ export interface APIErrorPayload {
   error?: {
     code?: string;
     message?: string;
+    missingPlayers?: MissingPlayer[];
     retryAfterSeconds?: number | null;
   };
   detail?: string;
+}
+
+export interface MissingPlayer {
+  index: number;
+  riotId: string;
+  platform: string;
 }

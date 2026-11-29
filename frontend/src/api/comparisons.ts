@@ -2,10 +2,12 @@ import type {
   APIErrorPayload,
   ComparisonRequest,
   ComparisonResponse,
+  MissingPlayer,
 } from "../types/comparison";
 
 export class ComparisonAPIError extends Error {
   readonly code: string;
+  readonly missingPlayers: MissingPlayer[];
   readonly retryAfterSeconds: number | null;
   readonly status: number;
 
@@ -13,6 +15,7 @@ export class ComparisonAPIError extends Error {
     message: string,
     options: {
       code?: string;
+      missingPlayers?: MissingPlayer[];
       retryAfterSeconds?: number | null;
       status: number;
     }
@@ -20,6 +23,7 @@ export class ComparisonAPIError extends Error {
     super(message);
     this.name = "ComparisonAPIError";
     this.code = options.code ?? "comparison_failed";
+    this.missingPlayers = options.missingPlayers ?? [];
     this.retryAfterSeconds = options.retryAfterSeconds ?? null;
     this.status = options.status;
   }
@@ -64,6 +68,7 @@ export async function createComparison(
     throw new ComparisonAPIError(message, {
       status: response.status,
       code: payload?.error?.code,
+      missingPlayers: payload?.error?.missingPlayers ?? [],
       retryAfterSeconds: payload?.error?.retryAfterSeconds ?? null,
     });
   }

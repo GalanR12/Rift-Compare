@@ -5,7 +5,7 @@ from django.utils import timezone
 from analytics.metrics import build_comparison_payload, performance_from_model
 from analytics.serializers import PlayerRequest
 from integrations.riot.cache import cache_match_payload
-from integrations.riot.exceptions import RiotMalformedPayload
+from integrations.riot.exceptions import RiotAccountNotFound, RiotMalformedPayload
 from integrations.riot.regions import continental_region_for_platform
 from matches.models import Match, PlayerMatch
 from players.models import Player
@@ -37,14 +37,25 @@ def build_comparison(
 ) -> dict:
     now = timezone.now()
     resolved: list[tuple[PlayerRequest, Player]] = []
+    missing_players: list[dict[str, object]] = []
     requested_ids_by_player: dict[str, list[str]] = {}
 
-    for requested in players:
-        account = riot_client.resolve_account(
-            game_name=requested.game_name,
-            tag_line=requested.tag_line,
-            platform=requested.platform,
-        )
+    for index, requested in enumerate(players):
+        try:
+            account = riot_client.resolve_account(
+                game_name=requested.game_name,
+                tag_line=requested.tag_line,
+                platform=requested.platform,
+            )
+        except RiotAccountNotFound:
+            missing_players.append(
+                {
+                    "index": index,
+                    "riotId": f"{requested.game_name}#{requested.tag_line}",
+                    "platform": requested.platform.upper(),
+                }
+            )
+            continue
         player, _ = Player.objects.update_or_create(
             puuid=account["puuid"],
             defaults={
@@ -55,6 +66,12 @@ def build_comparison(
                 "last_synced_at": now,
             },
         )
+        resolved.append((requested, player))
+
+    if missing_players:
+        raise RiotAccountNotFound(missing_players=missing_players)
+
+    for requested, player in resolved:
         ids = riot_client.get_match_ids(
             puuid=player.puuid,
             platform=requested.platform,
@@ -62,14 +79,9 @@ def build_comparison(
             count=match_count,
         )
         requested_ids_by_player[player.puuid] = ids
-        resolved.append((requested, player))
 
     unique_ids = list(
-        dict.fromkeys(
-            match_id
-            for ids in requested_ids_by_player.values()
-            for match_id in ids
-        )
+        dict.fromkeys(match_id for ids in requested_ids_by_player.values() for match_id in ids)
     )
     cached_ids = set(
         Match.objects.filter(match_id__in=unique_ids).values_list("match_id", flat=True)

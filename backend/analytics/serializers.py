@@ -55,9 +55,7 @@ class ComparisonRequestSerializer(serializers.Serializer):
 
     def validate_queueId(self, value):
         if value not in SUPPORTED_QUEUES:
-            raise serializers.ValidationError(
-                "Choose Ranked Solo/Duo (420) or Ranked Flex (440)."
-            )
+            raise serializers.ValidationError("Choose Ranked Solo/Duo (420) or Ranked Flex (440).")
         return value
 
     @property

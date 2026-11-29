@@ -1,0 +1,31 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+riot_api_key.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+backend/.venv*/
+backend/db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

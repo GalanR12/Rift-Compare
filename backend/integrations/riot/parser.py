@@ -145,14 +145,11 @@ def parse_match(payload: dict[str, Any]) -> ParsedMatch:
                 vision_score=_integer(participant, "visionScore"),
                 wards_placed=_integer(participant, "wardsPlaced"),
                 wards_killed=_integer(participant, "wardsKilled"),
-                control_wards_purchased=_integer(
-                    participant, "visionWardsBoughtInGame"
-                ),
+                control_wards_purchased=_integer(participant, "visionWardsBoughtInGame"),
                 healing=_integer(participant, "totalHeal"),
                 healing_to_teammates=_integer(participant, "totalHealsOnTeammates"),
                 epic_objectives_killed=(
-                    _integer(participant, "baronKills")
-                    + _integer(participant, "dragonKills")
+                    _integer(participant, "baronKills") + _integer(participant, "dragonKills")
                 ),
                 time_played_seconds=time_played_seconds,
             )

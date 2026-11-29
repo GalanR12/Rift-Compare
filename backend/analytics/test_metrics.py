@@ -142,9 +142,7 @@ def test_three_to_nine_role_matches_are_flagged_as_low_sample():
 
     assert len(payload["sameRoleComparisons"]) == 1
     assert payload["sameRoleComparisons"][0]["lowSample"] is True
-    assert any(
-        warning["code"] == "low_sample_adc" for warning in payload["warnings"]
-    )
+    assert any(warning["code"] == "low_sample_adc" for warning in payload["warnings"])
 
 
 def test_direct_matches_require_opposite_teams_and_remain_separate():

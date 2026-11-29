@@ -15,7 +15,11 @@ export function ErrorBanner({
         !
       </span>
       <div>
-        <strong>Comparison unavailable</strong>
+        <strong>
+          {code === "riot_account_not_found"
+            ? "Riot ID not found"
+            : "Comparison unavailable"}
+        </strong>
         <p>{message}</p>
         {code === "riot_rate_limited" && retryAfterSeconds ? (
           <p className="error-banner__hint">

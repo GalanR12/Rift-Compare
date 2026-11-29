@@ -74,6 +74,20 @@ export function ComparisonPage() {
   const mutation = useMutation({
     mutationFn: (request: ComparisonRequest) => createComparison(request),
     onSuccess: (data) => setComparison(data),
+    onError: (error) => {
+      if (!(error instanceof ComparisonAPIError)) {
+        return;
+      }
+      const missingErrors: FormErrors = {};
+      for (const missingPlayer of error.missingPlayers) {
+        if (missingPlayer.index !== 0 && missingPlayer.index !== 1) {
+          continue;
+        }
+        missingErrors[`${missingPlayer.index}-gameName`] =
+          `Riot ID not found on ${missingPlayer.platform}.`;
+      }
+      setErrors(missingErrors);
+    },
   });
 
   function updatePlayer(
@@ -92,6 +106,7 @@ export function ComparisonPage() {
       delete next.form;
       return next;
     });
+    mutation.reset();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

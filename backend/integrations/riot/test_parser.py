@@ -15,9 +15,7 @@ from integrations.riot.parser import normalize_role, parse_match
         ("", "", ("UNKNOWN", "unavailable")),
     ],
 )
-def test_normalize_role_uses_team_position_first(
-    team_position, individual_position, expected
-):
+def test_normalize_role_uses_team_position_first(team_position, individual_position, expected):
     assert normalize_role(team_position, individual_position) == expected
 
 

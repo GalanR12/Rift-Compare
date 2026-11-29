@@ -28,6 +28,22 @@ class RiotAccountNotFound(RiotAPIError):
     public_message = "One or both Riot IDs could not be found on the selected platform."
     http_status = 404
 
+    def __init__(self, *, missing_players: list[dict[str, object]] | None = None):
+        super().__init__()
+        self.missing_players = missing_players or []
+        if self.missing_players:
+            details = "; ".join(
+                (f"Player {int(item['index']) + 1} — {item['riotId']} ({item['platform']})")
+                for item in self.missing_players
+            )
+            self.public_message = f"Riot IDs not found: {details}."
+
+    def to_response(self) -> dict:
+        response = super().to_response()
+        if self.missing_players:
+            response["error"]["missingPlayers"] = self.missing_players
+        return response
+
 
 class RiotForbidden(RiotAPIError):
     code = "riot_access_forbidden"

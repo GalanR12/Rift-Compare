@@ -48,6 +48,7 @@ notepad '.env'
 docker compose config
 docker compose build
 docker compose up -d
+.\scripts\docker-smoke-test.ps1
 ```
 
 Open:
@@ -63,6 +64,24 @@ docker compose ps
 docker compose logs --tail=100 backend frontend
 curl.exe http://127.0.0.1:8080/api/health/
 ```
+
+To include a live comparison in the smoke test, provide both Riot IDs through
+environment variables without placing them in a file:
+
+```powershell
+$env:SMOKE_PLAYER_1_GAME_NAME = "ExampleOne"
+$env:SMOKE_PLAYER_1_TAG_LINE = "EUW"
+$env:SMOKE_PLAYER_1_PLATFORM = "euw1"
+$env:SMOKE_PLAYER_2_GAME_NAME = "ExampleTwo"
+$env:SMOKE_PLAYER_2_TAG_LINE = "EUW"
+$env:SMOKE_PLAYER_2_PLATFORM = "euw1"
+$env:SMOKE_QUEUE_ID = "420"
+.\scripts\docker-smoke-test.ps1
+```
+
+The script verifies the frontend, backend health, two player profiles, and the
+presence of the `sharedMatches` response field. It never prints the Riot API
+key.
 
 Stop the stack without deleting the database:
 

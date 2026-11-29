@@ -5,6 +5,10 @@ match history. Users can select Ranked Solo/Duo or Ranked Flex. It reports
 role-aware aggregates, champion pools, and shared same-team games without
 combining unlike roles or producing an arbitrary overall "skill score."
 
+The Team Impact tab loads one player's recent games and ranks all five players
+on their team from `MVP` to `TROLL XD` using a role-weighted Impact Score.
+Champion Pool rows and Team Impact players include champion icons.
+
 ## Local setup
 
 Prerequisites:
@@ -34,6 +38,14 @@ npm run dev
 ```
 
 Vite proxies `/api` to Django at `http://127.0.0.1:8000`.
+
+The main API endpoints are:
+
+```text
+POST /api/comparisons/
+POST /api/team-impact/
+GET  /api/health/
+```
 
 ## Local Docker
 
@@ -117,3 +129,7 @@ payloads. They never require a real Riot key.
 - Co-op impact ratings use role-weighting and are not official Riot ratings.
 - Champion pick share is calculated against the player's eligible matches for
   the selected queue and sample.
+- Team Impact is a per-match, role-weighted 0-100 score; it is not a universal
+  player rating.
+- Riot Match-V5 does not expose post-game letter grades such as S+/A-.
+- `TROLL XD` is the playful label for the lowest Team Impact score.

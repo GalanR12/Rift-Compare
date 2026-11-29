@@ -29,6 +29,10 @@ def test_parse_match_normalizes_participant_and_team_stats(match_payload):
     assert parsed.participants[0].role == "ADC"
     assert parsed.participants[1].team_kills == 28
     assert parsed.participants[5].epic_objectives_killed == 1
+    assert parsed.participants[0].participant_id == 1
+    assert parsed.participants[0].shielding_to_teammates == 600
+    assert parsed.participants[0].cc_time_seconds == 25
+    assert parsed.participants[0].turret_takedowns == 2
 
 
 def test_parse_match_rejects_missing_required_stats():

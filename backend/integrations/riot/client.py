@@ -11,6 +11,7 @@ from integrations.riot.exceptions import (
     RiotForbidden,
     RiotMalformedPayload,
     RiotRateLimited,
+    RiotTimelineNotFound,
     RiotUnavailable,
 )
 from integrations.riot.regions import continental_region_for_platform
@@ -93,12 +94,21 @@ class RiotClient:
             raise RiotMalformedPayload()
         return payload
 
+    def get_match_timeline(self, *, match_id: str, platform: str) -> dict[str, Any]:
+        region = continental_region_for_platform(platform)
+        path = f"/lol/match/v5/matches/{quote(match_id, safe='')}/timeline"
+        payload = self._get(region, path, not_found_exception=RiotTimelineNotFound)
+        if not isinstance(payload, dict):
+            raise RiotMalformedPayload()
+        return payload
+
     def _get(
         self,
         region: str,
         path: str,
         *,
         params: dict[str, Any] | None = None,
+        not_found_exception: type[RiotAPIError] = RiotAccountNotFound,
     ) -> Any:
         url = f"https://{region}.api.riotgames.com{path}"
         for attempt in range(self.max_retries + 1):
@@ -123,7 +133,7 @@ class RiotClient:
             if response.status_code == 429:
                 raise RiotRateLimited(retry_after=self._retry_after(response))
             if response.status_code == 404:
-                raise RiotAccountNotFound()
+                raise not_found_exception()
             if response.status_code == 403:
                 raise RiotForbidden()
             if response.status_code >= 500:

@@ -9,6 +9,7 @@ from integrations.riot.exceptions import (
     RiotAccountNotFound,
     RiotForbidden,
     RiotRateLimited,
+    RiotTimelineNotFound,
     RiotUnavailable,
 )
 
@@ -69,6 +70,24 @@ def test_match_ids_deduplicate_and_apply_queue_and_count():
         "start": 0,
         "count": 20,
     }
+
+
+def test_timeline_uses_continental_routing():
+    session = FakeSession([FakeResponse(200, {"metadata": {}, "info": {}})])
+    client = RiotClient(api_key="secret", session=session)
+
+    result = client.get_match_timeline(match_id="EUW1_123", platform="euw1")
+
+    assert result == {"metadata": {}, "info": {}}
+    assert session.calls[0][0].endswith("/lol/match/v5/matches/EUW1_123/timeline")
+
+
+def test_timeline_404_is_not_reported_as_missing_account():
+    session = FakeSession([FakeResponse(404)])
+    client = RiotClient(api_key="secret", session=session)
+
+    with pytest.raises(RiotTimelineNotFound):
+        client.get_match_timeline(match_id="EUW1_123", platform="euw1")
 
 
 def test_rate_limit_is_not_retried_immediately():

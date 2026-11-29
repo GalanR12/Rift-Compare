@@ -1198,6 +1198,188 @@ tbody th {
   font-size: 0.65rem;
 }
 
+.workspace-tabs {
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 18px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(8, 22, 30, 0.82);
+}
+
+.workspace-tab {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.workspace-tab[aria-selected="true"] {
+  background: var(--teal);
+  color: #061017;
+}
+
+.team-impact-page,
+.team-impact-results {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.team-impact-form {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr 1.25fr 1fr 0.7fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.team-impact-form .primary-button {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.game-selector {
+  width: min(460px, 100%);
+}
+
+.team-ranking-panel,
+.teammate-summary-panel {
+  padding: 24px;
+}
+
+.impact-player-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.impact-player-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: rgba(6, 16, 23, 0.62);
+}
+
+.impact-player-card.is-troll {
+  border-color: rgba(241, 126, 126, 0.48);
+  background: rgba(75, 23, 27, 0.3);
+}
+
+.impact-player-card__rank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--teal);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.impact-player-card.is-troll .impact-player-card__rank {
+  color: var(--red);
+}
+
+.impact-player-card__rank strong {
+  color: var(--gold);
+  font-size: 1.4rem;
+  letter-spacing: -0.04em;
+}
+
+.impact-player-card__identity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.impact-player-card__identity h3,
+.impact-player-card__identity p {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.impact-player-card__identity h3 {
+  font-size: 0.82rem;
+}
+
+.impact-player-card__identity p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.impact-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.impact-stat-grid div {
+  min-width: 0;
+  padding: 7px;
+  background: rgba(125, 190, 190, 0.045);
+}
+
+.impact-stat-grid dt {
+  color: var(--muted);
+  font-size: 0.52rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.impact-stat-grid dd {
+  overflow: hidden;
+  margin: 3px 0 0;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+}
+
+.impact-factor-list {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.58rem;
+}
+
+.impact-factor-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.impact-factor-list span {
+  width: 100%;
+  color: #b7c8ca;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.impact-factor-list small {
+  padding: 3px 5px;
+  background: rgba(93, 224, 205, 0.08);
+  color: #a7bbbd;
+  font-size: 0.55rem;
+}
+
+.impact-player-card.is-troll .impact-factor-list small {
+  background: rgba(241, 126, 126, 0.08);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1230,6 +1412,14 @@ tbody th {
 
   .player-fieldset .field:last-child {
     grid-column: 1 / -1;
+  }
+
+  .team-impact-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .impact-player-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1291,6 +1481,23 @@ tbody th {
   .primary-button {
     width: 100%;
     margin: 4px 0 0;
+  }
+
+  .workspace-tabs {
+    width: 100%;
+  }
+
+  .workspace-tab {
+    flex: 1;
+    padding-inline: 10px;
+  }
+
+  .team-impact-form {
+    grid-template-columns: 1fr;
+  }
+
+  .impact-player-grid {
+    grid-template-columns: 1fr;
   }
 
   .comparison-panel,

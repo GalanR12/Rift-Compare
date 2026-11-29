@@ -1,0 +1,15 @@
+.env
+.env.*
+.venv/
+.venv_run/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-journal
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+conftest.py
+**/test_*.py
+**/*_test.py

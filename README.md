@@ -35,6 +35,41 @@ npm run dev
 
 Vite proxies `/api` to Django at `http://127.0.0.1:8000`.
 
+## Local Docker
+
+Docker runs the production-style frontend build through Nginx and the Django
+application through Gunicorn. The SQLite database is stored in the
+`backend_data` Docker volume.
+
+```powershell
+if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
+notepad '.env'
+# Set RIOT_API_KEY if it is empty, then:
+docker compose config
+docker compose build
+docker compose up -d
+```
+
+Open:
+
+```text
+http://127.0.0.1:8080
+```
+
+Useful checks:
+
+```powershell
+docker compose ps
+docker compose logs --tail=100 backend frontend
+curl.exe http://127.0.0.1:8080/api/health/
+```
+
+Stop the stack without deleting the database:
+
+```powershell
+docker compose down
+```
+
 ## Verification
 
 ```powershell

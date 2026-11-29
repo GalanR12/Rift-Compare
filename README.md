@@ -95,6 +95,19 @@ The script verifies the frontend, backend health, two player profiles, and the
 presence of the `sharedMatches` response field. It never prints the Riot API
 key.
 
+To include the Team Impact endpoint in the smoke test, provide one Riot ID:
+
+```powershell
+$env:SMOKE_IMPACT_GAME_NAME = "ExampleOne"
+$env:SMOKE_IMPACT_TAG_LINE = "EUW"
+$env:SMOKE_IMPACT_PLATFORM = "euw1"
+$env:SMOKE_QUEUE_ID = "440"
+.\scripts\docker-smoke-test.ps1
+```
+
+The Team Impact check verifies the selected player, five-player team rankings,
+and the allowed labels `MVP`, `2nd`, `3rd`, `4th`, and `TROLL XD`.
+
 Stop the stack without deleting the database:
 
 ```powershell

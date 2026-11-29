@@ -92,7 +92,16 @@ export interface UnavailableRoleComparison {
   reason: string;
 }
 
-export interface DirectPlayer {
+export interface ImpactBreakdown {
+  killParticipation: number;
+  damageShare: number;
+  goldShare: number;
+  visionShare: number;
+  survival: number;
+}
+
+export interface SharedPlayer {
+  puuid: string;
   championId: number;
   championName: string;
   role: Role;
@@ -104,14 +113,20 @@ export interface DirectPlayer {
   goldEarned: number;
   damageToChampions: number;
   visionScore: number;
+  cs: number;
+  killParticipation: number | null;
+  impactRating: number;
+  impactBreakdown: ImpactBreakdown;
 }
 
-export interface DirectMatch {
+export interface SharedMatch {
   matchId: string;
   startedAt: string;
   gameVersion: string;
   durationSeconds: number;
-  players: [DirectPlayer, DirectPlayer];
+  win: boolean;
+  teamId: number;
+  players: [SharedPlayer, SharedPlayer];
 }
 
 export interface ComparisonWarning {
@@ -130,14 +145,15 @@ export interface ComparisonResponse {
   players: [PlayerProfile, PlayerProfile];
   sameRoleComparisons: SameRoleComparison[];
   unavailableSameRoleComparisons: UnavailableRoleComparison[];
-  directMatches: DirectMatch[];
+  sharedMatches: SharedMatch[];
   warnings: ComparisonWarning[];
   methodology: {
     roleSource: string;
     lowSampleThreshold: number;
     normalSampleThreshold: number;
     pickShareDenominator: string;
-    directMatchesAreAggregate: boolean;
+    sharedMatchDefinition: string;
+    impactRatingMethodology: string;
   };
 }
 

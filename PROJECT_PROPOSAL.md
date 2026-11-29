@@ -19,8 +19,8 @@ The application focuses on role-aware comparisons:
 - Mid versus Mid
 
 The initial release should compare independent match histories. When both
-players appear in the same match, the application can additionally show a
-direct head-to-head comparison for that match.
+players appear together on the same team, the application can additionally show
+that co-op match and compare each player's contribution.
 
 ## 2. Problem and Value
 
@@ -50,14 +50,14 @@ The application should therefore use **same-role comparison** in its internal
 and explanatory language, while displaying user-friendly labels such as
 `ADC vs ADC` and `Support vs Support`.
 
-### Role comparison versus head-to-head
+### Role comparison versus shared matches
 
 The application has two distinct comparison types:
 
 - **Role comparison:** The players have separate matches in the same role. The
   application compares their aggregate statistics.
-- **Head-to-head:** Both players appear in the same match on opposite teams. The
-  application compares the two participants from that exact match.
+- **Shared match:** Both players appear on the same team in the same match. The
+  application shows their roles and contribution from that exact co-op game.
 
 A role comparison does not prove that one player directly outperformed the
 other. Their matches may contain different teammates, opponents, patches, and
@@ -144,10 +144,9 @@ Recommended confidence rules:
 - 3 to 9 matches: show the comparison with a low-sample warning.
 - 10 or more matches: show a normal comparison.
 
-### Direct head-to-head
+### Shared team matches
 
-Find matches where both selected PUUIDs occur in the same match on opposite
-teams.
+Find matches where both selected PUUIDs occur on the same team.
 
 For each shared match, show:
 
@@ -160,9 +159,14 @@ For each shared match, show:
 - Damage to champions.
 - Vision score.
 - Other relevant role metrics.
+- A role-aware co-op impact rating from 0 to 100.
 
-Direct head-to-head matches should be displayed separately from aggregate
-same-role statistics.
+The impact rating is a transparent heuristic built from kill participation,
+damage share, gold share, vision share, and survival relative to the rest of
+the team. It is not an official Riot rating and must not be presented as one.
+
+Shared team matches should be displayed separately from aggregate same-role
+statistics.
 
 ## 5. Explicit Non-Goals for the MVP
 
@@ -432,7 +436,7 @@ Content-Type: application/json
 - Role distributions.
 - Champion pools.
 - Shared-role comparisons.
-- Direct shared matches.
+- Shared same-team matches.
 - Warnings and partial-data indicators.
 
 The response should include explicit sample sizes with every aggregate. A
@@ -507,7 +511,7 @@ concentration.
 - Cover an unknown Riot ID.
 - Cover players with no shared role.
 - Cover the Riot API rate-limit error state.
-- Cover a direct head-to-head match.
+- Cover a shared same-team match and its impact rating.
 
 No automated test should require a real Riot API key.
 
@@ -536,7 +540,7 @@ No automated test should require a real Riot API key.
 - Calculate champion pools and win rates.
 - Group matches by role.
 - Determine shared-role compatibility.
-- Detect direct head-to-head matches.
+- Detect shared same-team matches and calculate their impact ratings.
 
 ### Phase 4: Frontend
 
@@ -573,7 +577,7 @@ No automated test should require a real Riot API key.
 | Queue options | Ranked Solo/Duo `420`; Ranked Flex `440` |
 | Matches per player | 20 |
 | Minimum shared-role sample | 3 |
-| Direct matches displayed | Up to 10 |
+| Shared same-team matches displayed | Up to 10 |
 | Role source | `teamPosition` |
 | Player overall rating | Not included |
 
@@ -586,7 +590,7 @@ The MVP is successful when:
 3. Their recent matches for the selected ranked queue are fetched and cached.
 4. Champion pool, win rate, KDA, and role-specific metrics are accurate.
 5. The application only compares the players within shared roles.
-6. Direct shared matches are clearly distinguished from aggregate comparisons.
+6. Shared same-team matches are clearly distinguished from aggregate comparisons.
 7. API errors and rate limits produce useful, non-sensitive messages.
 8. Backend, frontend, and browser tests pass.
 9. `code_reviewer` approves the completed change.

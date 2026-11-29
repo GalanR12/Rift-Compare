@@ -1,4 +1,5 @@
 import type { ChampionPool as ChampionPoolType } from "../types/comparison";
+import { ChampionIcon } from "./ChampionIcon";
 
 interface ChampionPoolProps {
   pool: ChampionPoolType;
@@ -31,7 +32,15 @@ export function ChampionPool({ pool }: ChampionPoolProps) {
           <tbody>
             {pool.champions.map((champion) => (
               <tr key={`${champion.championId}-${champion.championName}`}>
-                <th scope="row">{champion.championName}</th>
+                <th scope="row">
+                  <span className="champion-name-cell">
+                    <ChampionIcon
+                      championId={champion.championId}
+                      championName={champion.championName}
+                    />
+                    <span>{champion.championName}</span>
+                  </span>
+                </th>
                 <td>{champion.games}</td>
                 <td>{champion.pickShare?.toFixed(1) ?? "—"}%</td>
                 <td>{champion.winRate.toFixed(1)}%</td>

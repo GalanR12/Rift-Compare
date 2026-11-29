@@ -52,7 +52,7 @@ def payload(match_id, first_name="Alice", second_name="Bob", same_team=False):
 
 def test_service_deduplicates_and_caches_match_details(db):
     payloads = {
-        "SHARED": payload("SHARED"),
+        "SHARED": payload("SHARED", same_team=True),
         "ALICE_ONLY": payload("ALICE_ONLY"),
         "BOB_ONLY": payload("BOB_ONLY"),
     }
@@ -74,7 +74,7 @@ def test_service_deduplicates_and_caches_match_details(db):
     assert client.detail_calls == ["SHARED", "ALICE_ONLY", "BOB_ONLY"]
     assert Match.objects.count() == 3
     assert result["players"][0]["summary"]["sampleSize"] == 2
-    assert result["directMatches"][0]["matchId"] == "SHARED"
+    assert result["sharedMatches"][0]["matchId"] == "SHARED"
 
     client.detail_calls.clear()
     build_comparison(
@@ -85,6 +85,32 @@ def test_service_deduplicates_and_caches_match_details(db):
     )
 
     assert client.detail_calls == []
+
+
+def test_service_finds_shared_match_from_asymmetric_player_windows(db):
+    payloads = {
+        "SHARED": payload("SHARED", same_team=True),
+        "ALICE_ONLY": payload("ALICE_ONLY"),
+        "BOB_ONLY": payload("BOB_ONLY"),
+    }
+    client = FakeRiotClient(
+        ids_by_name={
+            "Alice": ["SHARED", "ALICE_ONLY"],
+            "Bob": ["BOB_ONLY"],
+        },
+        payloads=payloads,
+    )
+
+    result = build_comparison(
+        players=[request("Alice"), request("Bob")],
+        queue_id=420,
+        match_count=20,
+        riot_client=client,
+    )
+
+    assert result["players"][0]["summary"]["sampleSize"] == 2
+    assert result["players"][1]["summary"]["sampleSize"] == 1
+    assert [match["matchId"] for match in result["sharedMatches"]] == ["SHARED"]
 
 
 def test_service_excludes_remakes_from_metric_samples(db):

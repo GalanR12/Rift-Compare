@@ -53,7 +53,7 @@ describe("ComparisonPage", () => {
     expect(mockedCreateComparison).not.toHaveBeenCalled();
   });
 
-  it("renders profiles, low-sample warning, and direct matches separately", async () => {
+  it("renders profiles, low-sample warning, same-team matches, ratings and icons", async () => {
     mockedCreateComparison.mockResolvedValue(comparisonFixture());
     renderPage();
     const user = await fillPlayers();
@@ -64,6 +64,9 @@ describe("ComparisonPage", () => {
     expect(screen.getByRole("tab", { name: "ADC vs ADC" })).toBeInTheDocument();
     expect(screen.getByText("Low sample warning")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Shared matches" })).toBeInTheDocument();
+    expect(screen.getByText("Games played together")).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Co-op impact/)).toHaveLength(2);
+    expect(screen.getAllByAltText("Kai'Sa icon").length).toBeGreaterThan(0);
     expect(screen.getByText(/This is not a direct matchup/)).toBeInTheDocument();
     expect(mockedCreateComparison).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -2,7 +2,7 @@
 
 Rift Compare compares two League of Legends players using their recent ranked
 match history. Users can select Ranked Solo/Duo or Ranked Flex. It reports
-role-aware aggregates, champion pools, and direct head-to-head games without
+role-aware aggregates, champion pools, and shared same-team games without
 combining unlike roles or producing an arbitrary overall "skill score."
 
 ## Local setup
@@ -94,7 +94,7 @@ payloads. They never require a real Riot key.
 - ADC and Support are distinct roles even though both play in the bottom lane.
 - Same-role aggregate comparison requires at least three matches for each
   player. Three to nine matches produces a low-sample warning.
-- Direct head-to-head matches are shown separately and never treated as an
-  aggregate result.
+- Shared matches are games where both players were on the same team.
+- Co-op impact ratings use role-weighting and are not official Riot ratings.
 - Champion pick share is calculated against the player's eligible matches for
   the selected queue and sample.

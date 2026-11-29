@@ -168,14 +168,17 @@ export function comparisonFixture(): ComparisonResponse {
       },
     ],
     unavailableSameRoleComparisons: [],
-    directMatches: [
+    sharedMatches: [
       {
         matchId: "EUW1_123",
         startedAt: "2026-11-23T20:00:00Z",
         gameVersion: "15.22.1.1",
         durationSeconds: 1900,
+        win: true,
+        teamId: 100,
         players: [
           {
+            puuid: "one",
             championId: 145,
             championName: "Kai'Sa",
             role: "ADC",
@@ -187,19 +190,40 @@ export function comparisonFixture(): ComparisonResponse {
             goldEarned: 16000,
             damageToChampions: 32000,
             visionScore: 19,
+            cs: 238,
+            killParticipation: 66.7,
+            impactRating: 78.4,
+            impactBreakdown: {
+              killParticipation: 100,
+              damageShare: 85,
+              goldShare: 72,
+              visionShare: 28,
+              survival: 76,
+            },
           },
           {
+            puuid: "two",
             championId: 22,
             championName: "Ashe",
-            role: "ADC",
-            roleLabel: "ADC",
-            win: false,
+            role: "SUPPORT",
+            roleLabel: "Support",
+            win: true,
             kills: 7,
             deaths: 5,
             assists: 6,
             goldEarned: 13500,
             damageToChampions: 26000,
             visionScore: 26,
+            cs: 42,
+            killParticipation: 54.2,
+            impactRating: 64.8,
+            impactBreakdown: {
+              killParticipation: 81,
+              damageShare: 69,
+              goldShare: 61,
+              visionShare: 95,
+              survival: 62,
+            },
           },
         ],
       },
@@ -216,7 +240,10 @@ export function comparisonFixture(): ComparisonResponse {
       lowSampleThreshold: 3,
       normalSampleThreshold: 10,
       pickShareDenominator: "eligible matches for the selected queue and sample",
-      directMatchesAreAggregate: false,
+      sharedMatchDefinition:
+        "Matches where both selected players participated on the same team.",
+      impactRatingMethodology:
+        "Role-weighted 0-100 co-op score. This is not an official Riot rating.",
     },
   };
 }

@@ -3,6 +3,8 @@ from datetime import UTC, datetime
 from analytics.metrics import (
     LOW_SAMPLE_THRESHOLD,
     Performance,
+    TeamTotals,
+    _impact_rating,
     build_champion_pool,
     build_comparison_payload,
     summarize_performances,
@@ -145,18 +147,18 @@ def test_three_to_nine_role_matches_are_flagged_as_low_sample():
     assert any(warning["code"] == "low_sample_adc" for warning in payload["warnings"])
 
 
-def test_direct_matches_require_opposite_teams_and_remain_separate():
+def test_shared_matches_require_same_team_and_include_impact_rating():
     first = player("one", "One")
     second = player("two", "Two")
     payload = build_comparison_payload(
         players={"one": first, "two": second},
         performances_by_puuid={
             "one": [
-                performance(puuid="one", match_id="SHARED", team_id=100),
+                performance(puuid="one", match_id="OPPONENTS", team_id=100),
                 performance(puuid="one", match_id="SAME_TEAM", team_id=100),
             ],
             "two": [
-                performance(puuid="two", match_id="SHARED", team_id=200),
+                performance(puuid="two", match_id="OPPONENTS", team_id=200),
                 performance(puuid="two", match_id="SAME_TEAM", team_id=100),
             ],
         },
@@ -164,7 +166,36 @@ def test_direct_matches_require_opposite_teams_and_remain_separate():
         requested_match_count=20,
         generated_at=datetime(2026, 1, 2, tzinfo=UTC),
         platform_by_puuid={"one": "euw1", "two": "euw1"},
+        team_totals_by_match_team={
+            ("SAME_TEAM", 100): TeamTotals(100_000, 70_000, 100, 10),
+        },
     )
 
-    assert [match["matchId"] for match in payload["directMatches"]] == ["SHARED"]
-    assert payload["methodology"]["directMatchesAreAggregate"] is False
+    assert [match["matchId"] for match in payload["sharedMatches"]] == ["SAME_TEAM"]
+    shared = payload["sharedMatches"][0]
+    assert shared["win"] is True
+    assert shared["teamId"] == 100
+    assert all(0 <= player["impactRating"] <= 100 for player in shared["players"])
+    assert set(shared["players"][0]["impactBreakdown"]) == {
+        "killParticipation",
+        "damageShare",
+        "goldShare",
+        "visionShare",
+        "survival",
+    }
+    assert "same team" in payload["methodology"]["sharedMatchDefinition"]
+
+
+def test_impact_rating_is_role_aware():
+    totals = TeamTotals(100_000, 70_000, 100, 10)
+
+    adc_rating, _ = _impact_rating(
+        performance(puuid="one", match_id="ROLE", role="ADC"),
+        totals,
+    )
+    support_rating, _ = _impact_rating(
+        performance(puuid="one", match_id="ROLE", role="SUPPORT"),
+        totals,
+    )
+
+    assert adc_rating != support_rating

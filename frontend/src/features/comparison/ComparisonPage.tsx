@@ -2,11 +2,11 @@ import { useMutation } from "@tanstack/react-query";
 import { FormEvent, useState } from "react";
 
 import { ComparisonAPIError, createComparison } from "../../api/comparisons";
-import { DirectMatches } from "../../components/DirectMatches";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { PlayerSummaryCard } from "../../components/PlayerSummaryCard";
 import { RoleComparison } from "../../components/RoleComparison";
+import { SharedMatches } from "../../components/SharedMatches";
 import type {
   ComparisonRequest,
   ComparisonResponse,
@@ -156,7 +156,7 @@ export function ComparisonPage() {
             </h1>
             <p className="hero__lede">
               Two Riot IDs. Recent ranked matches. Clear, role-aware measurements
-              with direct matchups kept separate.
+              with shared same-team matches kept separate.
             </p>
           </div>
           <div className="hero__graphic" aria-hidden="true">
@@ -346,7 +346,7 @@ export function ComparisonPage() {
                   comparison={comparison}
                   key={comparison.generatedAt}
                 />
-            <DirectMatches comparison={comparison} />
+            <SharedMatches comparison={comparison} />
 
             <footer className="methodology">
               <strong>How roles are classified</strong>
@@ -354,6 +354,8 @@ export function ComparisonPage() {
               <span>
                 Pick share: {comparison.methodology.pickShareDenominator}.
               </span>
+              <span>{comparison.methodology.sharedMatchDefinition}</span>
+              <span>{comparison.methodology.impactRatingMethodology}</span>
             </footer>
           </div>
         ) : null}

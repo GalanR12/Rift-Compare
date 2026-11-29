@@ -1,8 +1,13 @@
 from typing import Protocol
 
+from django.db.models import Sum
 from django.utils import timezone
 
-from analytics.metrics import build_comparison_payload, performance_from_model
+from analytics.metrics import (
+    TeamTotals,
+    build_comparison_payload,
+    performance_from_model,
+)
 from analytics.serializers import PlayerRequest
 from integrations.riot.cache import cache_match_payload
 from integrations.riot.exceptions import RiotAccountNotFound, RiotMalformedPayload
@@ -105,6 +110,7 @@ def build_comparison(
             raise RiotMalformedPayload()
 
     performances_by_puuid: dict[str, list] = {}
+    shared_performances_by_puuid: dict[str, list] = {}
     for _, player in resolved:
         selected_ids = requested_ids_by_player[player.puuid]
         queryset = (
@@ -117,13 +123,43 @@ def build_comparison(
             for row in queryset
             if row.match.queue_id == queue_id and row.time_played_seconds > 0
         ]
+        shared_queryset = (
+            PlayerMatch.objects.filter(player=player, match_id__in=unique_ids)
+            .select_related("match")
+            .order_by("-match__started_at")
+        )
+        shared_performances_by_puuid[player.puuid] = [
+            performance_from_model(row)
+            for row in shared_queryset
+            if row.match.queue_id == queue_id and row.time_played_seconds > 0
+        ]
 
     players_by_puuid = {player.puuid: player for _, player in resolved}
+    team_totals_by_match_team = {
+        (row["match_id"], row["team_id"]): TeamTotals(
+            damage_to_champions=row["damage_to_champions"] or 0,
+            gold_earned=row["gold_earned"] or 0,
+            vision_score=row["vision_score"] or 0,
+            deaths=row["deaths"] or 0,
+        )
+        for row in (
+            PlayerMatch.objects.filter(match_id__in=unique_ids)
+            .values("match_id", "team_id")
+            .annotate(
+                damage_to_champions=Sum("damage_to_champions"),
+                gold_earned=Sum("gold_earned"),
+                vision_score=Sum("vision_score"),
+                deaths=Sum("deaths"),
+            )
+        )
+    }
     return build_comparison_payload(
         players=players_by_puuid,
         performances_by_puuid=performances_by_puuid,
+        shared_match_performances_by_puuid=shared_performances_by_puuid,
         queue_id=queue_id,
         requested_match_count=match_count,
         generated_at=now,
         platform_by_puuid=platform_by_puuid,
+        team_totals_by_match_team=team_totals_by_match_team,
     )

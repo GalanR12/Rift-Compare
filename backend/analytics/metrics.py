@@ -51,7 +51,51 @@ METRIC_LABELS = {
 }
 LOW_SAMPLE_THRESHOLD = 3
 NORMAL_SAMPLE_THRESHOLD = 10
-DIRECT_MATCH_LIMIT = 10
+SHARED_MATCH_LIMIT = 10
+ROLE_IMPACT_WEIGHTS = {
+    "TOP": {
+        "killParticipation": 0.20,
+        "damageShare": 0.35,
+        "goldShare": 0.20,
+        "visionShare": 0.10,
+        "survival": 0.15,
+    },
+    "JUNGLE": {
+        "killParticipation": 0.30,
+        "damageShare": 0.20,
+        "goldShare": 0.10,
+        "visionShare": 0.25,
+        "survival": 0.15,
+    },
+    "MID": {
+        "killParticipation": 0.20,
+        "damageShare": 0.35,
+        "goldShare": 0.20,
+        "visionShare": 0.10,
+        "survival": 0.15,
+    },
+    "ADC": {
+        "killParticipation": 0.20,
+        "damageShare": 0.35,
+        "goldShare": 0.20,
+        "visionShare": 0.10,
+        "survival": 0.15,
+    },
+    "SUPPORT": {
+        "killParticipation": 0.30,
+        "damageShare": 0.10,
+        "goldShare": 0.10,
+        "visionShare": 0.35,
+        "survival": 0.15,
+    },
+    "UNKNOWN": {
+        "killParticipation": 0.20,
+        "damageShare": 0.20,
+        "goldShare": 0.20,
+        "visionShare": 0.20,
+        "survival": 0.20,
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -85,6 +129,14 @@ class Performance:
     healing_to_teammates: int
     epic_objectives_killed: int
     time_played_seconds: int
+
+
+@dataclass(frozen=True)
+class TeamTotals:
+    damage_to_champions: int
+    gold_earned: int
+    vision_score: int
+    deaths: int
 
 
 def performance_from_model(row: PlayerMatch) -> Performance:
@@ -371,35 +423,90 @@ def _build_role_comparisons(
     return comparisons, unavailable, warnings
 
 
-def _build_direct_matches(
+def _share_component(value: int, total: int, target_share: float = 0.4) -> float:
+    if total <= 0:
+        return 0.0
+    return min((value / total) / target_share * 100, 100.0)
+
+
+def _impact_rating(
+    performance: Performance,
+    team_totals: TeamTotals | None,
+) -> tuple[float, dict[str, float]]:
+    weights = ROLE_IMPACT_WEIGHTS[performance.role]
+    totals = team_totals or TeamTotals(0, 0, 0, 0)
+    kill_participation = (
+        min(
+            ((performance.kills + performance.assists) / performance.team_kills) / 0.60 * 100,
+            100.0,
+        )
+        if performance.team_kills > 0
+        else 0.0
+    )
+    survival = (
+        min((1 - performance.deaths / totals.deaths) * 125, 100.0) if totals.deaths > 0 else 100.0
+    )
+    components = {
+        "killParticipation": round(kill_participation, 1),
+        "damageShare": round(
+            _share_component(
+                performance.damage_to_champions,
+                totals.damage_to_champions,
+            ),
+            1,
+        ),
+        "goldShare": round(
+            _share_component(performance.gold_earned, totals.gold_earned),
+            1,
+        ),
+        "visionShare": round(
+            _share_component(performance.vision_score, totals.vision_score),
+            1,
+        ),
+        "survival": round(max(0.0, survival), 1),
+    }
+    rating = sum(components[key] * weights[key] for key in components)
+    return round(rating, 1), components
+
+
+def _build_shared_matches(
     players: list[Player],
     performances_by_puuid: dict[str, list[Performance]],
+    team_totals_by_match_team: dict[tuple[str, int], TeamTotals],
 ) -> list[dict]:
     first, second = players
     second_by_match = {item.match_id: item for item in performances_by_puuid[second.puuid]}
-    direct_matches: list[dict] = []
+    shared_matches: list[dict] = []
     for first_side in performances_by_puuid[first.puuid]:
         second_side = second_by_match.get(first_side.match_id)
-        if second_side is None or first_side.team_id == second_side.team_id:
+        if second_side is None or first_side.team_id != second_side.team_id:
             continue
-        direct_matches.append(
+        team_totals = team_totals_by_match_team.get((first_side.match_id, first_side.team_id))
+        shared_matches.append(
             {
                 "matchId": first_side.match_id,
                 "startedAt": first_side.started_at.isoformat(),
                 "gameVersion": first_side.game_version,
                 "durationSeconds": first_side.duration_seconds,
+                "win": first_side.win,
+                "teamId": first_side.team_id,
                 "players": [
-                    _direct_player(first_side),
-                    _direct_player(second_side),
+                    _shared_player(first_side, team_totals),
+                    _shared_player(second_side, team_totals),
                 ],
             }
         )
-    direct_matches.sort(key=lambda item: item["startedAt"], reverse=True)
-    return direct_matches[:DIRECT_MATCH_LIMIT]
+    shared_matches.sort(key=lambda item: item["startedAt"], reverse=True)
+    return shared_matches[:SHARED_MATCH_LIMIT]
 
 
-def _direct_player(performance: Performance) -> dict:
+def _shared_player(
+    performance: Performance,
+    team_totals: TeamTotals | None,
+) -> dict:
+    rating, rating_breakdown = _impact_rating(performance, team_totals)
     return {
+        "puuid": performance.puuid,
         "championId": performance.champion_id,
         "championName": performance.champion_name,
         "role": performance.role,
@@ -411,6 +518,17 @@ def _direct_player(performance: Performance) -> dict:
         "goldEarned": performance.gold_earned,
         "damageToChampions": performance.damage_to_champions,
         "visionScore": performance.vision_score,
+        "cs": performance.total_minions_killed + performance.neutral_minions_killed,
+        "killParticipation": (
+            round(
+                (performance.kills + performance.assists) / performance.team_kills * 100,
+                1,
+            )
+            if performance.team_kills > 0
+            else None
+        ),
+        "impactRating": rating,
+        "impactBreakdown": rating_breakdown,
     }
 
 
@@ -418,10 +536,12 @@ def build_comparison_payload(
     *,
     players: dict[str, Player],
     performances_by_puuid: dict[str, list[Performance]],
+    shared_match_performances_by_puuid: dict[str, list[Performance]] | None = None,
     queue_id: int,
     requested_match_count: int,
     generated_at: datetime,
     platform_by_puuid: dict[str, str],
+    team_totals_by_match_team: dict[tuple[str, int], TeamTotals] | None = None,
 ) -> dict:
     selected_queue_name = queue_name(queue_id)
     ordered_players = list(players.values())
@@ -467,13 +587,24 @@ def build_comparison_payload(
         "players": profiles,
         "sameRoleComparisons": comparisons,
         "unavailableSameRoleComparisons": unavailable,
-        "directMatches": _build_direct_matches(ordered_players, performances_by_puuid),
+        "sharedMatches": _build_shared_matches(
+            ordered_players,
+            shared_match_performances_by_puuid or performances_by_puuid,
+            team_totals_by_match_team or {},
+        ),
         "warnings": warnings,
         "methodology": {
             "roleSource": "teamPosition, then individualPosition only as a fallback",
             "lowSampleThreshold": LOW_SAMPLE_THRESHOLD,
             "normalSampleThreshold": NORMAL_SAMPLE_THRESHOLD,
             "pickShareDenominator": "eligible matches for the selected queue and sample",
-            "directMatchesAreAggregate": False,
+            "sharedMatchDefinition": (
+                "Matches where both selected players participated on the same team."
+            ),
+            "impactRatingMethodology": (
+                "Role-weighted 0-100 co-op score using kill participation, "
+                "damage share, gold share, vision share, and survival share "
+                "against role-specific benchmarks. This is not an official Riot rating."
+            ),
         },
     }

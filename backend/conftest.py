@@ -21,6 +21,7 @@ def make_match_payload(
         team_id = 100 if index < 5 else 200
         participant = {
             "puuid": f"filler-{index}-{match_id}",
+            "participantId": index + 1,
             "riotIdGameName": f"Filler{index}",
             "riotIdTagline": "TEST",
             "championId": 100 + index,
@@ -43,6 +44,11 @@ def make_match_payload(
             "visionWardsBoughtInGame": 3,
             "totalHeal": 2000,
             "totalHealsOnTeammates": 500,
+            "totalDamageShieldedOnTeammates": 600,
+            "totalTimeCCDealt": 25,
+            "turretTakedowns": 2,
+            "inhibitorTakedowns": 0,
+            "objectivesStolen": 0,
             "baronKills": 0,
             "dragonKills": 1,
         }

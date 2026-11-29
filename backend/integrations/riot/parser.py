@@ -17,6 +17,7 @@ PUBLIC_ROLE_NAMES = {
 @dataclass(frozen=True)
 class ParsedParticipant:
     puuid: str
+    participant_id: int
     riot_game_name: str
     riot_tag_line: str
     champion_id: int
@@ -41,7 +42,12 @@ class ParsedParticipant:
     control_wards_purchased: int
     healing: int
     healing_to_teammates: int
+    shielding_to_teammates: int
+    cc_time_seconds: int
+    turret_takedowns: int
+    inhibitor_takedowns: int
     epic_objectives_killed: int
+    objectives_stolen: int
     time_played_seconds: int
 
 
@@ -124,6 +130,7 @@ def parse_match(payload: dict[str, Any]) -> ParsedMatch:
         parsed_participants.append(
             ParsedParticipant(
                 puuid=_required_string(participant, "puuid"),
+                participant_id=_integer(participant, "participantId"),
                 riot_game_name=str(participant.get("riotIdGameName") or ""),
                 riot_tag_line=str(participant.get("riotIdTagline") or ""),
                 champion_id=_integer(participant, "championId"),
@@ -148,8 +155,29 @@ def parse_match(payload: dict[str, Any]) -> ParsedMatch:
                 control_wards_purchased=_integer(participant, "visionWardsBoughtInGame"),
                 healing=_integer(participant, "totalHeal"),
                 healing_to_teammates=_integer(participant, "totalHealsOnTeammates"),
+                shielding_to_teammates=_integer(
+                    participant,
+                    "totalDamageShieldedOnTeammates",
+                    default=0,
+                ),
+                cc_time_seconds=_integer(
+                    participant,
+                    "totalTimeCCDealt",
+                    default=0,
+                ),
+                turret_takedowns=_integer(participant, "turretTakedowns", default=0),
+                inhibitor_takedowns=_integer(
+                    participant,
+                    "inhibitorTakedowns",
+                    default=0,
+                ),
                 epic_objectives_killed=(
                     _integer(participant, "baronKills") + _integer(participant, "dragonKills")
+                ),
+                objectives_stolen=_integer(
+                    participant,
+                    "objectivesStolen",
+                    default=0,
                 ),
                 time_played_seconds=time_played_seconds,
             )

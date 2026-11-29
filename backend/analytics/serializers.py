@@ -68,3 +68,23 @@ class ComparisonRequestSerializer(serializers.Serializer):
             )
             for item in self.validated_data["players"]
         ]
+
+
+class TeamImpactRequestSerializer(serializers.Serializer):
+    player = PlayerRequestSerializer()
+    queueId = serializers.IntegerField(default=420)
+    matchCount = serializers.ChoiceField(choices=(10, 20, 50), default=20)
+
+    def validate_queueId(self, value):
+        if value not in SUPPORTED_QUEUES:
+            raise serializers.ValidationError("Choose Ranked Solo/Duo (420) or Ranked Flex (440).")
+        return value
+
+    @property
+    def validated_player(self) -> PlayerRequest:
+        item = self.validated_data["player"]
+        return PlayerRequest(
+            game_name=item["gameName"],
+            tag_line=item["tagLine"],
+            platform=item["platform"],
+        )

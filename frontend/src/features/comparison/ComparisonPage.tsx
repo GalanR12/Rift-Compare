@@ -7,6 +7,7 @@ import { Field } from "../../components/Field";
 import { PlayerSummaryCard } from "../../components/PlayerSummaryCard";
 import { RoleComparison } from "../../components/RoleComparison";
 import { SharedMatches } from "../../components/SharedMatches";
+import { TeamImpactPage } from "../team-impact/TeamImpactPage";
 import type {
   ComparisonRequest,
   ComparisonResponse,
@@ -65,6 +66,9 @@ function validatePlayers(players: [PlayerInput, PlayerInput]): FormErrors {
 }
 
 export function ComparisonPage() {
+  const [activeView, setActiveView] = useState<"impact" | "contenders">(
+    "impact"
+  );
   const [players, setPlayers] = useState<[PlayerInput, PlayerInput]>(initialPlayers);
   const [matchCount, setMatchCount] = useState<10 | 20 | 50>(20);
   const [queueId, setQueueId] = useState<QueueId>(420);
@@ -166,7 +170,36 @@ export function ComparisonPage() {
           </div>
         </section>
 
-        <form className="search-panel" onSubmit={handleSubmit} noValidate>
+        <nav
+          aria-label="Analysis mode"
+          className="workspace-tabs"
+          role="tablist"
+        >
+          <button
+            aria-selected={activeView === "impact"}
+            className="workspace-tab"
+            onClick={() => setActiveView("impact")}
+            role="tab"
+            type="button"
+          >
+            Check games with other players
+          </button>
+          <button
+            aria-selected={activeView === "contenders"}
+            className="workspace-tab"
+            onClick={() => setActiveView("contenders")}
+            role="tab"
+            type="button"
+          >
+            Choose contenders
+          </button>
+        </nav>
+
+        {activeView === "impact" ? (
+          <TeamImpactPage />
+        ) : (
+          <>
+          <form className="search-panel" onSubmit={handleSubmit} noValidate>
           <div className="search-panel__heading">
             <div>
               <span className="step-number">01</span>
@@ -306,7 +339,7 @@ export function ComparisonPage() {
           ) : null}
         </div>
 
-        {comparison ? (
+          {comparison ? (
           <div className="comparison-results">
             <div className="results-header">
               <div>
@@ -358,7 +391,9 @@ export function ComparisonPage() {
               <span>{comparison.methodology.impactRatingMethodology}</span>
             </footer>
           </div>
-        ) : null}
+          ) : null}
+          </>
+        )}
       </main>
 
       <footer className="site-footer">

@@ -2,6 +2,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from integrations.riot.parser import ParsedMatch, parse_match
+from integrations.riot.timeline import ParsedTimeline, parse_timeline
 from matches.models import Match, PlayerMatch
 from players.models import Player
 
@@ -36,6 +37,7 @@ def cache_match_payload(payload: dict) -> ParsedMatch:
             match=match,
             defaults={
                 "puuid": participant.puuid,
+                "participant_id": participant.participant_id,
                 "champion_id": participant.champion_id,
                 "champion_name": participant.champion_name,
                 "team_id": participant.team_id,
@@ -58,10 +60,33 @@ def cache_match_payload(payload: dict) -> ParsedMatch:
                 "control_wards_purchased": participant.control_wards_purchased,
                 "healing": participant.healing,
                 "healing_to_teammates": participant.healing_to_teammates,
+                "shielding_to_teammates": participant.shielding_to_teammates,
+                "cc_time_seconds": participant.cc_time_seconds,
+                "turret_takedowns": participant.turret_takedowns,
+                "inhibitor_takedowns": participant.inhibitor_takedowns,
                 "epic_objectives_killed": participant.epic_objectives_killed,
+                "objectives_stolen": participant.objectives_stolen,
                 "time_played_seconds": participant.time_played_seconds,
             },
         )
+    return parsed
+
+
+@transaction.atomic
+def cache_timeline_payload(match_id: str, payload: dict) -> ParsedTimeline:
+    parsed = parse_timeline(payload)
+    match = Match.objects.get(match_id=match_id)
+    for puuid, points in parsed.objective_points_by_puuid.items():
+        PlayerMatch.objects.filter(match=match, puuid=puuid).update(
+            objective_participation_points=points,
+            elite_monster_finishes=parsed.elite_finishes_by_puuid.get(puuid, 0),
+        )
+    for puuid, finishes in parsed.elite_finishes_by_puuid.items():
+        PlayerMatch.objects.filter(match=match, puuid=puuid).update(
+            elite_monster_finishes=finishes,
+        )
+    match.timeline_cached_at = timezone.now()
+    match.save(update_fields=["timeline_cached_at"])
     return parsed
 
 

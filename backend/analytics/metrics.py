@@ -129,6 +129,14 @@ class Performance:
     healing_to_teammates: int
     epic_objectives_killed: int
     time_played_seconds: int
+    participant_id: int = 0
+    shielding_to_teammates: int = 0
+    cc_time_seconds: int = 0
+    turret_takedowns: int = 0
+    inhibitor_takedowns: int = 0
+    objective_participation_points: float = 0
+    elite_monster_finishes: int = 0
+    objectives_stolen: int = 0
 
 
 @dataclass(frozen=True)
@@ -137,6 +145,10 @@ class TeamTotals:
     gold_earned: int
     vision_score: int
     deaths: int
+    healing_shield: int = 0
+    cc_time_seconds: int = 0
+    objective_participation_points: float = 0
+    elite_monster_finishes: int = 0
 
 
 def performance_from_model(row: PlayerMatch) -> Performance:
@@ -146,6 +158,7 @@ def performance_from_model(row: PlayerMatch) -> Performance:
         game_version=row.match.game_version,
         duration_seconds=row.match.duration_seconds,
         puuid=row.puuid,
+        participant_id=row.participant_id,
         champion_id=row.champion_id,
         champion_name=row.champion_name,
         team_id=row.team_id,
@@ -168,7 +181,14 @@ def performance_from_model(row: PlayerMatch) -> Performance:
         control_wards_purchased=row.control_wards_purchased,
         healing=row.healing,
         healing_to_teammates=row.healing_to_teammates,
+        shielding_to_teammates=row.shielding_to_teammates,
+        cc_time_seconds=row.cc_time_seconds,
+        turret_takedowns=row.turret_takedowns,
+        inhibitor_takedowns=row.inhibitor_takedowns,
         epic_objectives_killed=row.epic_objectives_killed,
+        objective_participation_points=row.objective_participation_points,
+        elite_monster_finishes=row.elite_monster_finishes,
+        objectives_stolen=row.objectives_stolen,
         time_played_seconds=row.time_played_seconds,
     )
 

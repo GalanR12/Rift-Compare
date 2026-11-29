@@ -45,6 +45,12 @@ class RiotAccountNotFound(RiotAPIError):
         return response
 
 
+class RiotTimelineNotFound(RiotAPIError):
+    code = "riot_timeline_not_found"
+    public_message = "Match timeline data is not available for this match."
+    http_status = 404
+
+
 class RiotForbidden(RiotAPIError):
     code = "riot_access_forbidden"
     public_message = "Riot rejected the server's API credentials."

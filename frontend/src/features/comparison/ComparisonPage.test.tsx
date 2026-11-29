@@ -28,13 +28,15 @@ function renderPage() {
   );
 }
 
-async function fillPlayers() {
-  const user = userEvent.setup();
+async function openContenders(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("tab", { name: "Choose contenders" }));
+}
+
+async function fillPlayers(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Game name", { selector: "#player-0-game-name" }), "ExampleOne");
   await user.type(screen.getByLabelText("Tag line", { selector: "#player-0-tag-line" }), "EUW");
   await user.type(screen.getByLabelText("Game name", { selector: "#player-1-game-name" }), "ExampleTwo");
   await user.type(screen.getByLabelText("Tag line", { selector: "#player-1-tag-line" }), "EUW");
-  return user;
 }
 
 describe("ComparisonPage", () => {
@@ -45,6 +47,7 @@ describe("ComparisonPage", () => {
   it("validates required Riot ID fields before calling the API", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openContenders(user);
 
     await user.click(screen.getByRole("button", { name: /compare players/i }));
 
@@ -56,7 +59,9 @@ describe("ComparisonPage", () => {
   it("renders profiles, low-sample warning, same-team matches, ratings and icons", async () => {
     mockedCreateComparison.mockResolvedValue(comparisonFixture());
     renderPage();
-    const user = await fillPlayers();
+    const user = userEvent.setup();
+    await openContenders(user);
+    await fillPlayers(user);
 
     await user.click(screen.getByRole("button", { name: /compare players/i }));
 
@@ -89,7 +94,9 @@ describe("ComparisonPage", () => {
       })
     );
     renderPage();
-    const user = await fillPlayers();
+    const user = userEvent.setup();
+    await openContenders(user);
+    await fillPlayers(user);
 
     await user.click(screen.getByRole("button", { name: /compare players/i }));
 
@@ -100,7 +107,9 @@ describe("ComparisonPage", () => {
   it("allows selecting Ranked Flex", async () => {
     mockedCreateComparison.mockResolvedValue(comparisonFixture());
     renderPage();
-    const user = await fillPlayers();
+    const user = userEvent.setup();
+    await openContenders(user);
+    await fillPlayers(user);
 
     await user.selectOptions(screen.getByLabelText("Queue"), "440");
     await user.click(screen.getByRole("button", { name: /compare players/i }));
@@ -126,7 +135,9 @@ describe("ComparisonPage", () => {
       )
     );
     renderPage();
-    const user = await fillPlayers();
+    const user = userEvent.setup();
+    await openContenders(user);
+    await fillPlayers(user);
 
     await user.click(screen.getByRole("button", { name: /compare players/i }));
 
@@ -142,5 +153,16 @@ describe("ComparisonPage", () => {
       "aria-invalid",
       "true"
     );
+  });
+
+  it("opens on Team Impact and can switch tabs", () => {
+    renderPage();
+
+    expect(
+      screen.getByRole("tab", { name: "Check games with other players" })
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { name: "Check games with other players" })
+    ).toBeInTheDocument();
   });
 });

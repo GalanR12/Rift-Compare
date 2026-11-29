@@ -168,6 +168,60 @@ the team. It is not an official Riot rating and must not be presented as one.
 Shared team matches should be displayed separately from aggregate same-role
 statistics.
 
+### Team Impact ranking
+
+The application provides a separate Team Impact mode for one player.
+
+Inputs:
+
+- one Riot ID,
+- platform,
+- ranked queue,
+- sample size.
+
+For every selected game, analyse all five players on the selected player's
+team and rank them:
+
+```text
+MVP
+2nd
+3rd
+4th
+TROLL XD
+```
+
+`TROLL XD` is the requested playful label for the lowest Impact Score in that
+team. It does not imply intentional trolling and has no explanatory disclaimer
+in the UI.
+
+The per-match Impact Score is role-weighted and normalized relative to the
+selected team. Missing metrics are excluded and the remaining metric weights
+are normalized back to 100%.
+
+| Role | KP | Damage | Gold | Vision | CS | Objective participation | Team objectives secured | Utility | Survival |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Top | 25% | 25% | 10% | 10% | 10% | 15% | 0% | 0% | 5% |
+| Jungle | 25% | 20% | 10% | 15% | 5% | 15% | 5% | 0% | 5% |
+| Mid | 25% | 25% | 10% | 10% | 10% | 15% | 0% | 0% | 5% |
+| ADC | 25% | 30% | 10% | 5% | 10% | 15% | 0% | 0% | 5% |
+| Support | 30% | 5% | 5% | 30% | 0% | 15% | 0% | 10% | 5% |
+
+Support utility consists of healing plus shielding (60% of the utility
+component) and crowd control (40%). Wards are not scored separately because
+Riot vision score already includes ward placement, destruction, and vision
+provided.
+
+Objective participation is derived from Match Timeline events and includes
+Baron, Dragons, Rift Herald, Void Grubs, Atakhan, towers, and inhibitors.
+Killer and assisting participants receive the same base objective credit.
+Jungle receives a separate elite objective finish metric for last hits, without
+replacing the shared participation credit.
+
+The score is relative to the selected team and is not a universal player
+rating. A summary across the sample may include games together, wins, average
+team rank, MVP count, TROLL XD count, average Impact Score, and average
+placement for each teammate.
+
 ## 5. Explicit Non-Goals for the MVP
 
 The first release will not:
@@ -442,9 +496,53 @@ Content-Type: application/json
 The response should include explicit sample sizes with every aggregate. A
 comparison without its sample size is not sufficiently informative.
 
+### Team Impact API
+
+```http
+POST /api/team-impact/
+Content-Type: application/json
+```
+
+```json
+{
+  "player": {
+    "gameName": "ExampleOne",
+    "tagLine": "EUW",
+    "platform": "euw1"
+  },
+  "queueId": 420,
+  "matchCount": 20
+}
+```
+
+The response includes:
+
+- selected player,
+- eligible games,
+- all five teammates for each game,
+- role-weighted Impact Score and score components,
+- best and weakest scoring factors,
+- team rank and rank label,
+- aggregate teammate summary,
+- methodology and the unavailable Riot grade explanation.
+
 ## 11. User Interface
 
-### Search page
+### Main tabs
+
+- Check games with other players
+- Choose contenders
+
+### Check games with other players
+
+- One Riot ID, platform, queue, and sample-size inputs.
+- Match selector.
+- Five-player team ranking.
+- Per-player stats and Impact Score.
+- Teammate summary across the selected sample.
+- Champion icons.
+
+### Choose contenders
 
 - Two Riot ID inputs.
 - Separate game-name and tag-line fields.
@@ -463,7 +561,7 @@ comparison without its sample size is not sufficiently informative.
 - Champion-pool tables.
 - Role distribution chart.
 - Recent matches table.
-- Separate direct-match section.
+- Separate shared same-team match section.
 - Clear indicators for low sample sizes and unavailable roles.
 
 The interface should show measurements and deltas without implying that a lower
@@ -495,6 +593,9 @@ concentration.
 - Integration-test match caching and deduplication.
 - Test `403`, `404`, `429`, timeout, and malformed-response handling.
 - Test queue filtering and sample-size limits.
+- Test Team Impact score bounds and role-aware ranking.
+- Test Support/Jungle scoring fairness and deterministic rank labels.
+- Test Team Impact request validation and Riot error propagation.
 
 ### Frontend
 
@@ -594,6 +695,8 @@ The MVP is successful when:
 7. API errors and rate limits produce useful, non-sensitive messages.
 8. Backend, frontend, and browser tests pass.
 9. `code_reviewer` approves the completed change.
+10. Team Impact ranks exactly five teammates as `MVP`, `2nd`, `3rd`, `4th`,
+    and `TROLL XD` using a documented role-aware score.
 
 ## 17. Open Decisions Before Implementation
 
